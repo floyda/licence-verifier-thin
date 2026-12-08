@@ -20,9 +20,8 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 MAX_FILE = 65536
 MAX_TIME = 2**53 - 1
 MAX_DIGITS = 4300
-MAX_DEPTH = 100
+MAX_DEPTH = 500
 NAME_RE = re.compile(r"[A-Za-z0-9._-]{1,64}", re.ASCII)
-LID_RE = re.compile(r"[A-Za-z0-9_-]{43}", re.ASCII)
 B64_RE = re.compile(rb"[A-Za-z0-9_-]+")
 OPTIONS = ("--file", "--keys", "--device-id", "--now", "--state")
 
@@ -308,7 +307,9 @@ def validate_payload(payload: dict[str, Any]) -> None:
     if set(payload) != {"v", "lid", "dev", "nbf", "exp", "ent"}:
         raise bad
     lid = payload["lid"]
-    if not isinstance(lid, str) or not LID_RE.fullmatch(lid) or not is_name(payload["dev"]):
+    if not isinstance(lid, str) or not lid.isascii() or b64_decode(lid.encode(), 32) is None:
+        raise bad
+    if not is_name(payload["dev"]):
         raise bad
     if not is_time(payload["nbf"]) or not is_time(payload["exp"]):
         raise bad

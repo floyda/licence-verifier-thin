@@ -208,10 +208,12 @@ def test_unreadable_file(env: Env) -> None:
 def test_very_long_digits_and_deep_nesting(env: Env) -> None:
     assert env.reason(make(raw_payload=b'{"v":' + b"9" * 5000 + b"}")) == "MALFORMED"
     assert (
-        env.reason(make(raw_payload=b'{"v":2,"x":' + b"[" * 500 + b"]" * 500 + b"}")) == "MALFORMED"
+        env.reason(make(raw_payload=b'{"v":2,"x":' + b"[" * 5000 + b"]" * 5000 + b"}"))
+        == "MALFORMED"
     )
     assert (
         env.reason(make(raw_payload=b'{"v":2,"x":"[[[[' + b"[" * 500 + b'"}'))
         == "UNSUPPORTED_VERSION"
     )
-    assert env.reason(make({"lid": "a" * 43})) is None
+    assert env.reason(make({"lid": "A" * 43})) is None
+    assert env.reason(make({"lid": "a" * 43})) == "MALFORMED"  # trailing bits not zero
