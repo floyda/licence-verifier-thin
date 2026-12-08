@@ -5,9 +5,14 @@ from __future__ import annotations
 import base64
 import json
 import re
+import sys
 from typing import Any
 
 MAX_TIME = 9007199254740991
+
+# A run of digits of any length is still an integer (a huge `v` is an unsupported version).
+# The input is at most 64 KiB, so converting it stays fast.
+sys.set_int_max_str_digits(0)
 
 _B64_CHARS = re.compile(r"[A-Za-z0-9_-]+")
 _ID = re.compile(r"[A-Za-z0-9._-]{1,64}")
