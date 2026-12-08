@@ -285,9 +285,12 @@ def test_reads_at_most_65537(env: Env) -> None:
 
 
 def test_version_forms(env: Env) -> None:
-    assert env.go(licence(b'{"v":-1}'))["reason"] == "UNSUPPORTED_VERSION"
-    assert env.go(licence(b'{"v":2.0}'))["reason"] == "UNSUPPORTED_VERSION"
+    assert env.go(licence(b'{"v":-1}'))["reason"] == "MALFORMED"
+    assert env.go(licence(b'{"v":2.0}'))["reason"] == "MALFORMED"
     assert env.go(licence(b'{"v":2.5}'))["reason"] == "MALFORMED"
     assert env.go(licence(b'{"v":1.0}'))["reason"] == "MALFORMED"
     huge = b'{"v":1,"nbf":' + b"9" * 5000 + b"}"
     assert env.go(licence(huge))["reason"] == "MALFORMED"
+    assert env.go(licence(b'{"v":9007199254740991}'))["reason"] == "UNSUPPORTED_VERSION"
+    assert env.go(licence(b'{"v":9007199254740992}'))["reason"] == "MALFORMED"
+    assert env.go(licence(b'{"v":0}'))["reason"] == "UNSUPPORTED_VERSION"
