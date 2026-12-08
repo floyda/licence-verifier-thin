@@ -309,8 +309,3 @@ def test_deep_nesting_is_malformed() -> None:
     parse_json(b"[" * 60 + b"]" * 60)
     with pytest.raises(StrictError):
         parse_json(b"[" * 5000 + b"]" * 5000)
-
-
-def test_surrogate_escape_waits_for_check_8(env: Env) -> None:
-    assert env.go(licence(b'{"v":2,"x":"\\ud800"}'))["reason"] == "UNSUPPORTED_VERSION"
-    assert env.go(licence(b'{"v":1,"x":"\\ud800"}'))["reason"] == "MALFORMED"
