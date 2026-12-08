@@ -294,3 +294,8 @@ def test_version_forms(env: Env) -> None:
     assert env.go(licence(b'{"v":9007199254740991}'))["reason"] == "UNSUPPORTED_VERSION"
     assert env.go(licence(b'{"v":9007199254740992}'))["reason"] == "MALFORMED"
     assert env.go(licence(b'{"v":0}'))["reason"] == "UNSUPPORTED_VERSION"
+    long_ = b'{"v":2,"x":' + b"9" * 5000 + b"}"
+    assert env.go(licence(long_))["reason"] == "UNSUPPORTED_VERSION"
+    neg = b'{"v":2,"x":-' + b"9" * 5000 + b"}"
+    assert env.go(licence(neg))["reason"] == "UNSUPPORTED_VERSION"
+    assert env.go(licence(b'{"v":1,"x":' + b"9" * 5000 + b"}"))["reason"] == "MALFORMED"

@@ -57,9 +57,11 @@ def b64url_decode(text: str) -> bytes:
 
 
 def _int(text: str) -> int:
+    # A long run of digits is never converted (that can fail); any value
+    # beyond 2^53 - 1 behaves the same, so a stand-in is enough.
     if _PLAIN_INT.fullmatch(text):
-        return PlainInt(text)
-    return OtherInt(text)
+        return PlainInt(text if len(text) <= 20 else 10**20)
+    return OtherInt(text if len(text) <= 20 else -(10**20))
 
 
 def _float(text: str) -> Number:
