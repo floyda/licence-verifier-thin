@@ -8,7 +8,7 @@ import re
 from typing import Any
 
 MAX_TIME = 9007199254740991
-MAX_DEPTH = 512  # containers nested deeper than this are malformed
+MAX_DEPTH = 16  # containers nested deeper than this are malformed
 
 _B64_CHARS = re.compile(r"[A-Za-z0-9_-]+")
 _ID = re.compile(r"[A-Za-z0-9._-]{1,64}")

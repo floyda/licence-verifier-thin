@@ -306,6 +306,6 @@ def test_deep_nesting_is_malformed() -> None:
 
     from licence_verify.strict import StrictError, parse_json
 
-    parse_json(b"[" * 60 + b"]" * 60)
+    parse_json(b"[" * 16 + b"]" * 16)
     with pytest.raises(StrictError):
         parse_json(b"[" * 5000 + b"]" * 5000)
