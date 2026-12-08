@@ -155,7 +155,7 @@ def test_malformed_payloads(env: Env, payload: dict[str, Any]) -> None:
     "raw",
     [
         b'{"v":1,"v":1}', b"[1]", b"\xef\xbb\xbf{}", b'{"v":NaN}', b'{"v":"\\ud800"}', b"\xff",
-        b"[" * 40000, b'{"v":1.0}', b'{"v":1e0}', b"",
+        b"[" * 40000, b'{"v":' + b"9" * 40000 + b"}", b'{"v":1.0}', b'{"v":1e0}', b"",
     ],
 )  # fmt: skip
 def test_odd_payload_bytes(env: Env, raw: bytes) -> None:
@@ -284,9 +284,10 @@ def test_reads_at_most_65537(env: Env) -> None:
     assert env.go(b"A" * 10_000_000)["reason"] == "TOO_LARGE"
 
 
-def test_huge_version_is_unsupported(env: Env) -> None:
-    raw = b'{"v":' + b"9" * 40000 + b"}"
-    assert env.go(licence(raw))["reason"] == "UNSUPPORTED_VERSION"
+def test_version_forms(env: Env) -> None:
     assert env.go(licence(b'{"v":-1}'))["reason"] == "UNSUPPORTED_VERSION"
-    assert env.go(licence(b'{"v":2.0}'))["reason"] == "MALFORMED"
-    assert env.go(licence(good(nbf=int("9" * 5000))))["reason"] == "MALFORMED"
+    assert env.go(licence(b'{"v":2.0}'))["reason"] == "UNSUPPORTED_VERSION"
+    assert env.go(licence(b'{"v":2.5}'))["reason"] == "MALFORMED"
+    assert env.go(licence(b'{"v":1.0}'))["reason"] == "MALFORMED"
+    huge = b'{"v":1,"nbf":' + b"9" * 5000 + b"}"
+    assert env.go(licence(huge))["reason"] == "MALFORMED"

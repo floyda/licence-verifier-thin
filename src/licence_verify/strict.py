@@ -5,14 +5,9 @@ from __future__ import annotations
 import base64
 import json
 import re
-import sys
 from typing import Any
 
 MAX_TIME = 9007199254740991
-
-# A run of digits of any length is still an integer (a huge `v` is an unsupported version).
-# The input is at most 64 KiB, so converting it stays fast.
-sys.set_int_max_str_digits(0)
 
 _B64_CHARS = re.compile(r"[A-Za-z0-9_-]+")
 _ID = re.compile(r"[A-Za-z0-9._-]{1,64}")
@@ -32,7 +27,14 @@ class OtherInt(int):
 
 
 class Number:
-    """A JSON number with a fraction or exponent: never an integer here."""
+    """A JSON number with a fraction or exponent: never a plain integer.
+
+    `integral` says whether its value is a whole number (such as `2.0`).
+    """
+
+    def __init__(self, integral: bool = False, value: float = 0.0) -> None:
+        self.integral = integral
+        self.value = value
 
 
 def is_id(value: object) -> bool:
@@ -60,8 +62,12 @@ def _int(text: str) -> int:
     return OtherInt(text)
 
 
-def _float(_text: str) -> Number:
-    return Number()
+def _float(text: str) -> Number:
+    try:
+        number = float(text)
+        return Number(number.is_integer(), number)
+    except (ValueError, OverflowError):
+        return Number()
 
 
 def _constant(_name: str) -> Any:
