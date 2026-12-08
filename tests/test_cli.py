@@ -203,3 +203,15 @@ def test_unreadable_file(env: Env) -> None:
         capture_output=True, text=True,
     )  # fmt: skip
     assert (r.returncode, r.stdout) == (2, "")
+
+
+def test_very_long_digits_and_deep_nesting(env: Env) -> None:
+    assert env.reason(make(raw_payload=b'{"v":' + b"9" * 5000 + b"}")) == "MALFORMED"
+    assert (
+        env.reason(make(raw_payload=b'{"v":2,"x":' + b"[" * 500 + b"]" * 500 + b"}")) == "MALFORMED"
+    )
+    assert (
+        env.reason(make(raw_payload=b'{"v":2,"x":"[[[[' + b"[" * 500 + b'"}'))
+        == "UNSUPPORTED_VERSION"
+    )
+    assert env.reason(make({"lid": "a" * 43})) is None

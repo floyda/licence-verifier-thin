@@ -19,7 +19,10 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 MAX_FILE = 65536
 MAX_TIME = 2**53 - 1
+MAX_DIGITS = 4300
+MAX_DEPTH = 100
 NAME_RE = re.compile(r"[A-Za-z0-9._-]{1,64}", re.ASCII)
+LID_RE = re.compile(r"[A-Za-z0-9_-]{43}", re.ASCII)
 B64_RE = re.compile(rb"[A-Za-z0-9_-]+")
 OPTIONS = ("--file", "--keys", "--device-id", "--now", "--state")
 
@@ -46,13 +49,40 @@ _HUGE = 10**30
 
 
 def _parse_int(text: str) -> Any:
+    if len(text) > MAX_DIGITS:
+        raise Malformed("very long run of digits")
     if text.startswith("-"):
         return _NEG
     return int(text) if len(text) <= 30 else _HUGE
 
 
-def _parse_float(_text: str) -> Any:
+def _parse_float(text: str) -> Any:
+    if len(text) > MAX_DIGITS:
+        raise Malformed("very long run of digits")
     return _BAD
+
+
+def _check_depth(text: str) -> None:
+    """Very deep nesting is malformed (section 3.7); a linear scan, outside strings."""
+    depth = 0
+    in_string = False
+    escaped = False
+    for ch in text:
+        if in_string:
+            if escaped:
+                escaped = False
+            elif ch == "\\":
+                escaped = True
+            elif ch == '"':
+                in_string = False
+        elif ch == '"':
+            in_string = True
+        elif ch in "[{":
+            depth += 1
+            if depth > MAX_DEPTH:
+                raise Malformed("nesting too deep")
+        elif ch in "]}":
+            depth -= 1
 
 
 def _reject_constant(_name: str) -> NoReturn:
@@ -87,6 +117,7 @@ def parse_json(data: bytes) -> Any:
     """Strict JSON (RFC 8259) in strict UTF-8; raises Malformed otherwise."""
     try:
         text = data.decode("utf-8")
+        _check_depth(text)
         value = json.loads(
             text,
             parse_int=_parse_int,
@@ -277,9 +308,7 @@ def validate_payload(payload: dict[str, Any]) -> None:
     if set(payload) != {"v", "lid", "dev", "nbf", "exp", "ent"}:
         raise bad
     lid = payload["lid"]
-    if not isinstance(lid, str) or not lid.isascii() or b64_decode(lid.encode(), 32) is None:
-        raise bad
-    if len(lid) != 43 or not is_name(payload["dev"]):
+    if not isinstance(lid, str) or not LID_RE.fullmatch(lid) or not is_name(payload["dev"]):
         raise bad
     if not is_time(payload["nbf"]) or not is_time(payload["exp"]):
         raise bad
