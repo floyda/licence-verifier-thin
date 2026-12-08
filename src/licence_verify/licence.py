@@ -9,7 +9,16 @@ from typing import Any
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
-from .strict import MAX_TIME, PlainInt, StrictError, b64url_decode, is_id, is_time, parse_json
+from .strict import (
+    MAX_TIME,
+    PlainInt,
+    StrictError,
+    b64url_decode,
+    check_strings,
+    is_id,
+    is_time,
+    parse_json,
+)
 
 MAX_FILE = 65536
 MAX_HEADER_PART = 256
@@ -129,7 +138,7 @@ def _run(
         raise Reject("BAD_SIGNATURE") from None
     # 6
     try:
-        payload = parse_json(b64url_decode(parts[1]))
+        payload = parse_json(b64url_decode(parts[1]), surrogates=False)
     except StrictError:
         raise Reject("MALFORMED") from None
     if not isinstance(payload, dict):
@@ -141,6 +150,10 @@ def _run(
     if version not in SUPPORTED_VERSIONS:
         raise Reject("UNSUPPORTED_VERSION")
     # 8
+    try:
+        check_strings(payload)
+    except (StrictError, UnicodeError):
+        raise Reject("MALFORMED") from None
     if set(payload) != {"v", "lid", "dev", "nbf", "exp", "ent"}:
         raise Reject("MALFORMED")
     lid, dev = payload["lid"], payload["dev"]

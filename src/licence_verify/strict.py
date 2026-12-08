@@ -86,23 +86,25 @@ def _pairs(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     return out
 
 
-def _check_strings(value: Any) -> None:
+def check_strings(value: Any, surrogates: bool = True) -> None:
     stack = [(value, 0)]
     while stack:
         item, depth = stack.pop()
         if isinstance(item, (list, dict)) and depth >= MAX_DEPTH:
             raise StrictError("nested too deeply")
         if isinstance(item, str):
-            item.encode("utf-8")  # an unpaired surrogate raises here
+            if surrogates:
+                item.encode("utf-8")  # an unpaired surrogate raises here
         elif isinstance(item, list):
             stack.extend((child, depth + 1) for child in item)
         elif isinstance(item, dict):
             for key, val in item.items():
-                key.encode("utf-8")
+                if surrogates:
+                    key.encode("utf-8")
                 stack.append((val, depth + 1))
 
 
-def parse_json(data: bytes) -> Any:
+def parse_json(data: bytes, surrogates: bool = True) -> Any:
     """Parse strict JSON from strict UTF-8. Raises StrictError for anything else.
 
     Integers come back as PlainInt or OtherInt, other numbers as Number.
@@ -116,7 +118,7 @@ def parse_json(data: bytes) -> Any:
             parse_constant=_constant,
             object_pairs_hook=_pairs,
         )
-        _check_strings(value)
+        check_strings(value, surrogates)
     except StrictError:
         raise
     except (ValueError, RecursionError, MemoryError) as exc:
