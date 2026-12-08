@@ -8,6 +8,7 @@ import re
 from typing import Any
 
 MAX_TIME = 9007199254740991
+MAX_DEPTH = 64  # containers nested deeper than this are malformed
 
 _B64_CHARS = re.compile(r"[A-Za-z0-9_-]+")
 _ID = re.compile(r"[A-Za-z0-9._-]{1,64}")
@@ -86,17 +87,19 @@ def _pairs(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
 
 
 def _check_strings(value: Any) -> None:
-    stack = [value]
+    stack = [(value, 0)]
     while stack:
-        item = stack.pop()
+        item, depth = stack.pop()
+        if isinstance(item, (list, dict)) and depth >= MAX_DEPTH:
+            raise StrictError("nested too deeply")
         if isinstance(item, str):
             item.encode("utf-8")  # an unpaired surrogate raises here
         elif isinstance(item, list):
-            stack.extend(item)
+            stack.extend((child, depth + 1) for child in item)
         elif isinstance(item, dict):
             for key, val in item.items():
                 key.encode("utf-8")
-                stack.append(val)
+                stack.append((val, depth + 1))
 
 
 def parse_json(data: bytes) -> Any:

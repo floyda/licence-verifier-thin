@@ -299,3 +299,13 @@ def test_version_forms(env: Env) -> None:
     neg = b'{"v":2,"x":-' + b"9" * 5000 + b"}"
     assert env.go(licence(neg))["reason"] == "UNSUPPORTED_VERSION"
     assert env.go(licence(b'{"v":1,"x":' + b"9" * 5000 + b"}"))["reason"] == "MALFORMED"
+
+
+def test_deep_nesting_is_malformed() -> None:
+    import pytest
+
+    from licence_verify.strict import StrictError, parse_json
+
+    parse_json(b"[" * 60 + b"]" * 60)
+    with pytest.raises(StrictError):
+        parse_json(b"[" * 5000 + b"]" * 5000)
